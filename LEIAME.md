@@ -23,14 +23,18 @@ O `manifest.json` desta pasta é o do Chrome. Para o Firefox, gere a versão del
 - K: toca a tonalidade · D: drone da tônica (Shift+D / Shift+F: volume)
 - B: modo cego (esconde os nomes dos acordes e o vídeo)
 - R: Retry · N ou Enter: Next · S: Solution
-- E: estatísticas · H: painel · Esc: fecha
-- O painel e o card de fim de rodada podem ser arrastados pelo fundo (fora dos botões) para qualquer lugar
-  da tela; a posição de cada um fica salva. Duplo clique no fundo devolve ao lugar original (painel no canto,
-  card no centro). No toque, o card se arrasta pela faixa de cima (o resto dele continua rolando).
+- G: gráficos durante a partida (o mesmo que o 📊 do painel) · E: estatísticas completas · H: painel · Esc: fecha
+- O painel, os gráficos e o card de fim de rodada podem ser arrastados pelo fundo (fora dos botões) para
+  qualquer lugar da tela; a posição de cada um fica salva. Duplo clique no fundo devolve ao lugar original
+  (painel e gráficos nos cantos, card no centro). No toque, gráficos e card se arrastam pela faixa de cima
+  (o resto continua rolando).
 
 ## Estudo
 - Card de fim de rodada: resultado, sua confusão, loop do trecho e botão "Praticar no RiffLoop"
   (abre com loop A-B e a velocidade escolhida).
-- Estatísticas (ícone da extensão, 📊 no painel ou E): acerto por grau, confusões mais comuns,
+- Gráficos durante a partida (📊 no painel ou G): versão compacta das estatísticas, ao lado do jogo —
+  hoje/meta, dias seguidos, acerto em 7 dias, acerto por grau (piores primeiro), confusões mais comuns e
+  últimos 14 dias. Atualiza sozinho a cada rodada e continua aberto entre rodadas até você fechar.
+- Estatísticas completas (ícone da extensão, ↗ nos gráficos ou E): acerto por grau, confusões mais comuns,
   últimos 14 dias, meta diária, sequência de dias e lista de revisão das rodadas erradas.
 - Tudo fica salvo só no seu navegador. Dá para exportar em JSON.

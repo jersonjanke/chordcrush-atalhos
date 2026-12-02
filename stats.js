@@ -2,8 +2,7 @@
   const T = window.CCTheory;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-  const dayKey = (ts) => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const { pct, dayKey, summarize } = window.CCStats;
   const color = (p) => (p >= 85 ? "#7CFC8A" : p >= 65 ? "#ffd54f" : "#ff6e6e");
 
   let filter = "todo";
@@ -18,52 +17,29 @@
     const { rounds, cfg, reviewed } = await load();
     $("goal").value = cfg.dailyGoal;
 
+    const S = summarize(rounds);
+
     // ---- KPIs ----
-    const today = dayKey(Date.now());
-    const todayRounds = rounds.filter((r) => dayKey(r.ts) === today);
-    const week = rounds.filter((r) => r.ts > Date.now() - 7 * 864e5);
-    const days = new Set(rounds.map((r) => dayKey(r.ts)));
-    let streak = 0;
-    for (let d = new Date(); ; d.setDate(d.getDate() - 1)) {
-      const k = dayKey(d);
-      if (days.has(k)) streak++;
-      else if (k === today) continue; // hoje ainda não jogou: não quebra a sequência
-      else break;
-    }
     $("kpis").innerHTML = [
-      [`${todayRounds.length}/${cfg.dailyGoal}`, todayRounds.length >= cfg.dailyGoal ? "meta de hoje ✔" : "rodadas hoje / meta"],
-      [`${streak}🔥`, streak === 1 ? "dia seguido" : "dias seguidos"],
-      [`${pct(week.filter((r) => r.ok).length, week.length)}%`, `acerto em 7 dias (${week.length} rodadas)`],
-      [`${rounds.length}`, "rodadas registradas"],
+      [`${S.todayCount}/${cfg.dailyGoal}`, S.todayCount >= cfg.dailyGoal ? "meta de hoje ✔" : "rodadas hoje / meta"],
+      [`${S.streak}🔥`, S.streak === 1 ? "dia seguido" : "dias seguidos"],
+      [`${S.week.p}%`, `acerto em 7 dias (${S.week.n} rodadas)`],
+      [`${S.total}`, "rodadas registradas"],
     ].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
 
     // ---- Por grau (só slots que você respondeu) ----
-    const deg = new Map(), conf = new Map();
-    for (const r of rounds) for (const s of r.slots || []) {
-      if (s.locked || s.ok == null) continue;
-      const k = s.correct.label;
-      const d = deg.get(k) || { n: 0, ok: 0 };
-      d.n++; if (s.ok) d.ok++;
-      deg.set(k, d);
-      if (!s.ok && s.given) {
-        const ck = s.given.label + "→" + k;
-        conf.set(ck, (conf.get(ck) || 0) + 1);
-      }
-    }
-    const degRows = [...deg].map(([k, d]) => ({ k, ...d, p: pct(d.ok, d.n) })).sort((a, b) => a.p - b.p || b.n - a.n);
+    const degRows = S.degrees;
     $("degrees").innerHTML = degRows.length
       ? degRows.map((d) => `<div class="bar"><span class="rn">${esc(d.k)}</span><div class="track"><div class="fill" style="width:${d.p}%;background:${color(d.p)}"></div></div><span class="n">${d.p}% · ${d.ok}/${d.n}</span></div>`).join("")
       : `<div class="empty">Jogue algumas rodadas pra aparecer aqui.</div>`;
 
-    const confRows = [...conf].sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const confRows = S.confusions.slice(0, 10);
     $("confusions").innerHTML = confRows.length
-      ? confRows.map(([k, n]) => { const [g, c] = k.split("→"); return `<div class="conf"><span>pôs <b>${esc(g)}</b> onde era <b>${esc(c)}</b></span><span>${n}×</span></div>`; }).join("")
+      ? confRows.map(({ given: g, correct: c, n }) => `<div class="conf"><span>pôs <b>${esc(g)}</b> onde era <b>${esc(c)}</b></span><span>${n}×</span></div>`).join("")
       : `<div class="empty">Nenhuma confusão registrada ainda. 👏</div>`;
 
     // ---- 14 dias ----
-    const list = [];
-    for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); list.push(d); }
-    const per = list.map((d) => { const k = dayKey(d); const rs = rounds.filter((r) => dayKey(r.ts) === k); return { d, n: rs.length, ok: rs.filter((r) => r.ok).length }; });
+    const per = S.last14;
     const max = Math.max(cfg.dailyGoal, ...per.map((p) => p.n), 1);
     $("days").innerHTML = per.map((p) => `
       <div class="day" title="${p.n} rodadas · ${pct(p.ok, p.n)}% de acerto">

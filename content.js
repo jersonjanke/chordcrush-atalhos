@@ -4,7 +4,7 @@
   const T = window.CCTheory;
 
   // ---------- Config ----------
-  const DEFAULTS = { pauseSec: 1, rate: 1, hudMin: false, hudPos: null, cardPos: null, autoLoopNewRound: false, blind: false, drone: false, droneVol: 0.12, dailyGoal: 20, showCard: true };
+  const DEFAULTS = { pauseSec: 1, rate: 1, hudMin: false, hudPos: null, cardPos: null, miniOn: false, miniPos: null, autoLoopNewRound: false, blind: false, drone: false, droneVol: 0.12, dailyGoal: 20, showCard: true };
   const cfg = { ...DEFAULTS };
   const save = () => { try { chrome.storage.local.set({ cc_cfg: cfg }); } catch {} };
   const RATES = [0.5, 0.6, 0.75, 0.85, 1];
@@ -194,12 +194,13 @@
 
   // ---------- Registro da rodada ----------
   let todayCount = 0;
-  const dayKey = (ts) => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const { dayKey } = window.CCStats;
   const refreshToday = async () => {
     const { cc_rounds = [] } = await chrome.storage.local.get("cc_rounds");
     const k = dayKey(Date.now());
     todayCount = cc_rounds.filter((r) => dayKey(r.ts) === k).length;
     render();
+    renderMini();
   };
   async function onRound(r) {
     if (loop.on) stopLoop();
@@ -223,13 +224,13 @@
   function draggable(el, key, { centered = false, resetMsg = "" } = {}) {
     const place = () => {
       const pos = cfg[key];
-      if (!pos) { el.style.left = el.style.top = el.style.bottom = ""; return null; }
+      if (!pos) { el.style.left = el.style.top = el.style.right = el.style.bottom = ""; return null; }
       const w = el.offsetWidth, h = el.offsetHeight;
       if (!w) return null; // escondido: reencaixa quando aparecer
       const ox = centered ? w / 2 : 0, oy = centered ? h / 2 : 0;
       const x = Math.round(Math.max(ox, Math.min(window.innerWidth - w + ox, pos.x)));
       const y = Math.round(Math.max(oy, Math.min(window.innerHeight - h + oy, pos.y)));
-      el.style.left = x + "px"; el.style.top = y + "px"; el.style.bottom = "auto";
+      el.style.left = x + "px"; el.style.top = y + "px"; el.style.right = el.style.bottom = "auto";
       return { x, y };
     };
     let drag = null;
@@ -372,13 +373,75 @@
     if (act === "vminus") changeDroneVol(-0.02);
     if (act === "vplus") changeDroneVol(0.02);
     if (act === "auto") { cfg.autoLoopNewRound = !cfg.autoLoopNewRound; save(); }
-    if (act === "stats") chrome.runtime.sendMessage({ open: "stats" });
+    if (act === "mini") toggleMini();
     if (act === "help") toggleCheatsheet();
     if (act === "min") { cfg.hudMin = !cfg.hudMin; save(); }
     render();
   });
 
   const placeHud = draggable(hud, "hudPos", { resetMsg: "Painel de volta ao canto" });
+
+  // ---------- Gráficos durante a partida ----------
+  // Versão compacta da página de estatísticas (mesmos cálculos, via CCStats); liga e
+  // desliga com G ou com o 📊 do painel e se atualiza a cada rodada registrada.
+  const mini = document.createElement("div");
+  mini.className = "cc-mini";
+  document.body.appendChild(mini);
+  mini.addEventListener("mousedown", (e) => e.preventDefault());
+  mini.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-a]"); if (!a) return;
+    if (a.dataset.a === "close") toggleMini(false);
+    if (a.dataset.a === "full") chrome.runtime.sendMessage({ open: "stats" });
+  });
+  const placeMini = draggable(mini, "miniPos", { resetMsg: "Gráficos de volta ao canto" });
+  const MINI_DEGREES = 6, MINI_CONFUSIONS = 3; // compacto para caber embaixo da timeline do jogo
+  const barColor = (p) => (p >= 85 ? "var(--cc-ok)" : p >= 65 ? "var(--cc-accent)" : "var(--cc-bad)");
+  function toggleMini(force) {
+    cfg.miniOn = force === undefined ? !cfg.miniOn : force;
+    save(); render(); renderMini();
+  }
+  async function renderMini() {
+    if (!cfg.miniOn) { mini.classList.remove("show"); return; }
+    const { cc_rounds = [] } = await chrome.storage.local.get("cc_rounds");
+    if (!cfg.miniOn) return; // fechado enquanto lia
+    const S = window.CCStats.summarize(cc_rounds);
+    const goal = cfg.dailyGoal;
+    const degs = S.degrees.slice(0, MINI_DEGREES), moreDegs = S.degrees.length - degs.length;
+    const confs = S.confusions.slice(0, MINI_CONFUSIONS);
+    const max = Math.max(goal, ...S.last14.map((d) => d.n), 1);
+    const dm = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
+    mini.innerHTML = `
+      <div class="cc-mini-head">
+        <span class="cc-mini-title">📊 Estatísticas</span>
+        <button data-a="full" title="Estatísticas completas (E)">↗</button>
+        <button data-a="close" title="Fechar (G)">✕</button>
+      </div>
+      <div class="cc-mini-kpis">
+        <span class="${S.todayCount >= goal ? "done" : ""}"><b>${S.todayCount}/${goal}</b>hoje</span>
+        <span><b>${S.streak}🔥</b>${S.streak === 1 ? "dia" : "dias"}</span>
+        <span title="${S.week.n} rodadas nos últimos 7 dias"><b>${S.week.p}%</b>7 dias</span>
+      </div>
+      <div class="cc-mini-cols">
+        <div>
+          <div class="cc-mini-sec">Acerto por grau</div>
+          ${degs.length ? degs.map((d) => `
+            <div class="cc-mini-bar" title="${esc(d.k)}: ${d.ok} de ${d.n} certos"><span class="rn">${esc(d.k)}</span><span class="track"><i style="width:${d.p}%;background:${barColor(d.p)}"></i></span><span class="n">${d.p}%</span></div>`).join("")
+            + (moreDegs > 0 ? `<div class="cc-mini-note">+${moreDegs} ${moreDegs === 1 ? "grau" : "graus"} no ↗</div>` : "")
+            : `<div class="cc-mini-note">Jogue algumas rodadas pra aparecer aqui.</div>`}
+        </div>
+        <div>
+          <div class="cc-mini-sec">Confusões mais comuns</div>
+          ${confs.length ? confs.map((c) => `
+            <div class="cc-mini-conf"><span>pôs <b>${esc(c.given)}</b> onde era <b>${esc(c.correct)}</b></span><span>${c.n}×</span></div>`).join("")
+            : `<div class="cc-mini-note">Nenhuma confusão ainda.</div>`}
+          <div class="cc-mini-sec">Últimos 14 dias</div>
+          <div class="cc-mini-days">${S.last14.map((d) => `<span class="col" style="height:${Math.max(2, Math.round((d.n / max) * 32))}px" title="${dm(d.d)}: ${d.n} rodadas · ${window.CCStats.pct(d.ok, d.n)}% de acerto"><i style="height:${d.n ? Math.round((d.ok / d.n) * 100) : 0}%"></i></span>`).join("")}</div>
+          <div class="cc-mini-foot"><span>${dm(S.last14[0].d)}</span><span>hoje</span></div>
+        </div>
+      </div>`;
+    mini.classList.add("show");
+    placeMini();
+  }
 
   function render() {
     const playing = isPlaying();
@@ -391,7 +454,7 @@
         <button data-a="loop" class="${loop.on ? "cc-on" : ""}" title="Loop de estudo (L)">⟳ ${loop.on ? "ON" : "Loop"}</button>
         <span class="cc-status">${status}</span>
         <span class="cc-goal ${todayCount >= goal ? "done" : ""}" title="Rodadas hoje / meta">${todayCount}/${goal}</span>
-        <button data-a="stats" class="cc-ghost" title="Estatísticas">📊</button>
+        <button data-a="mini" class="cc-ghost ${cfg.miniOn ? "cc-on" : ""}" title="Gráficos durante a partida (G)">📊</button>
         <button data-a="help" class="cc-ghost" title="Atalhos (?)">?</button>
         <button data-a="min" class="cc-ghost" title="Minimizar">${cfg.hudMin ? "▴" : "▾"}</button>
       </div>
@@ -425,10 +488,11 @@
         <tr><td><kbd>D</kbd></td><td>Drone da tônica · <kbd>⇧</kbd>+<kbd>D</kbd>/<kbd>⇧</kbd>+<kbd>F</kbd> volume −/+</td></tr>
         <tr><td><kbd>B</kbd></td><td>Modo cego (esconde nomes e vídeo)</td></tr>
         <tr><td><kbd>R</kbd> · <kbd>N</kbd>/<kbd>Enter</kbd> · <kbd>S</kbd></td><td>Retry · Next · Solution</td></tr>
-        <tr><td><kbd>E</kbd></td><td>Estatísticas</td></tr>
+        <tr><td><kbd>G</kbd></td><td>Gráficos durante a partida (liga/desliga)</td></tr>
+        <tr><td><kbd>E</kbd></td><td>Estatísticas completas</td></tr>
         <tr><td><kbd>H</kbd> · <kbd>?</kbd> · <kbd>Esc</kbd></td><td>Painel · esta lista · fechar</td></tr>
       </table>
-      <p>Arraste o painel e o card de fim de rodada pelo fundo (fora dos botões) para qualquer lugar; duplo clique no fundo devolve ao lugar original.</p>
+      <p>Arraste o painel, os gráficos e o card de fim de rodada pelo fundo (fora dos botões) para qualquer lugar; duplo clique no fundo devolve ao lugar original.</p>
       <p>Se as teclas pararem, clique numa área vazia da página (o foco pode estar no vídeo).</p>
     </div>`;
   document.body.appendChild(sheet);
@@ -480,6 +544,7 @@
       case "b": if (!e.repeat) toggleBlind(); break;
       case "d": if (!e.repeat) toggleDrone(); break;
       case "e": chrome.runtime.sendMessage({ open: "stats" }); break;
+      case "g": if (!e.repeat) toggleMini(); break;
       case "h": hud.classList.toggle("cc-hidden"); placeHud(); break;
       case "k": { const b = keyButton(); if (b) { b.click(); flash(b); } else handled = false; break; }
       case "?": case "/": toggleCheatsheet(); break;
@@ -520,7 +585,7 @@
     applyBlind(); render(); refreshToday();
   });
   chrome.storage.onChanged.addListener((ch) => {
-    if (ch.cc_cfg && ch.cc_cfg.newValue && ch.cc_cfg.newValue.dailyGoal !== cfg.dailyGoal) { cfg.dailyGoal = ch.cc_cfg.newValue.dailyGoal; render(); }
+    if (ch.cc_cfg && ch.cc_cfg.newValue && ch.cc_cfg.newValue.dailyGoal !== cfg.dailyGoal) { cfg.dailyGoal = ch.cc_cfg.newValue.dailyGoal; render(); renderMini(); }
     if (ch.cc_rounds) refreshToday();
   });
   send("info:get");

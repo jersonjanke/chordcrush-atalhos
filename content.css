@@ -1,5 +1,5 @@
 /* ---------- tokens: declarados nos nós da extensão, nunca em :root da página ---------- */
-.cc-hud, .cc-card, .cc-sheet, .cc-toast, .cc-key-badge, .cc-next-slot, .cc-key-hint, .cc-flash,
+.cc-hud, .cc-mini, .cc-card, .cc-sheet, .cc-toast, .cc-key-badge, .cc-next-slot, .cc-key-hint, .cc-flash,
 html.cc-blind .youtube-player-chord-crush::after {
   --cc-ink-0: #0f0b1d;
   --cc-ink-1: #17122b;
@@ -36,7 +36,7 @@ html.cc-blind .youtube-player-chord-crush::after {
   --cc-ease-in: cubic-bezier(.4, 0, 1, 1);
 }
 
-.cc-hud, .cc-card, .cc-sheet, .cc-toast, .cc-key-badge {
+.cc-hud, .cc-mini, .cc-card, .cc-sheet, .cc-toast, .cc-key-badge {
   box-sizing: border-box;
   -webkit-font-smoothing: antialiased;
   letter-spacing: normal;
@@ -44,6 +44,7 @@ html.cc-blind .youtube-player-chord-crush::after {
   text-align: left;
 }
 .cc-hud *, .cc-hud *::before, .cc-hud *::after,
+.cc-mini *, .cc-mini *::before, .cc-mini *::after,
 .cc-card *, .cc-card *::before, .cc-card *::after,
 .cc-sheet *, .cc-sheet *::before, .cc-sheet *::after { box-sizing: border-box; }
 
@@ -113,6 +114,7 @@ html.cc-blind .youtube-player-chord-crush::after {
 .cc-hud button.cc-on:hover { background: var(--cc-accent-hover); }
 .cc-hud button.cc-ghost { width: 28px; padding: 0; background: transparent; color: var(--cc-text-2); font-size: 13px; }
 .cc-hud button.cc-ghost:hover { background: var(--cc-ink-3); color: var(--cc-text); }
+.cc-hud button.cc-ghost.cc-on { background: var(--cc-ink-3); box-shadow: inset 0 0 0 1px var(--cc-accent); }
 .cc-hud button.cc-disabled { opacity: .4; pointer-events: none; }
 .cc-hud button[data-a="play"] { width: 28px; padding: 0; font-size: 11px; }
 .cc-hud button[data-a="loop"] { min-width: 64px; }
@@ -147,6 +149,74 @@ html.cc-blind .youtube-player-chord-crush::after {
   transition: background-color var(--cc-t-fast) var(--cc-ease-out), color var(--cc-t-fast) var(--cc-ease-out);
 }
 .cc-hud .cc-check:hover { background: var(--cc-ink-2); color: var(--cc-text); }
+
+/* ---------- gráficos durante a partida ---------- */
+.cc-mini {
+  position: fixed; right: 12px; bottom: 70px; z-index: 99995;
+  display: none;
+  width: 440px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--cc-line); border-radius: var(--cc-r-l);
+  background: var(--cc-ink-1a); color: var(--cc-text);
+  box-shadow: var(--cc-shadow), var(--cc-edge);
+  font: 500 12px/1.4 var(--cc-font); font-variant-numeric: tabular-nums;
+  user-select: none;
+  cursor: grab;
+}
+.cc-mini.show { display: block; }
+.cc-mini.cc-dragging { cursor: grabbing; box-shadow: var(--cc-shadow-l), var(--cc-edge); }
+/* no toque arrasta pela faixa de cima; o resto rola se não couber na tela */
+.cc-mini-head { display: flex; align-items: center; gap: 4px; margin: 0 -4px 8px 0; touch-action: none; }
+.cc-mini-title { flex: 1 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-mini button {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 28px; height: 28px;
+  border-radius: var(--cc-r);
+  color: var(--cc-text-2);
+  font: 600 13px/1 var(--cc-font);
+  cursor: pointer;
+  transition: background-color var(--cc-t-fast) var(--cc-ease-out), color var(--cc-t-fast) var(--cc-ease-out);
+}
+.cc-mini button:hover { background: var(--cc-ink-3); color: var(--cc-text); }
+.cc-mini button:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: 2px; }
+
+.cc-mini-kpis { display: flex; gap: 4px; }
+.cc-mini-kpis span {
+  flex: 1 1 0; min-width: 0;
+  display: flex; align-items: baseline; justify-content: center; gap: 4px;
+  height: 28px; padding: 6px 4px 0;
+  border-radius: var(--cc-r-s);
+  background: var(--cc-ink-2); color: var(--cc-text-3);
+  font-size: 11px; white-space: nowrap;
+}
+.cc-mini-kpis b { color: var(--cc-text); font-size: 14px; font-weight: 700; line-height: 1.2; }
+.cc-mini-kpis .done { background: rgba(110, 231, 160, .14); }
+.cc-mini-kpis .done b { color: var(--cc-ok); }
+
+.cc-mini-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.cc-mini-sec { margin: 8px 0 4px; color: var(--cc-text-3); font-size: 11px; font-weight: 600; }
+.cc-mini-note { padding: 2px 0; color: var(--cc-text-3); font-size: 11px; }
+
+.cc-mini-bar { display: grid; grid-template-columns: 40px minmax(0, 1fr) 32px; align-items: center; gap: 8px; height: 20px; }
+.cc-mini-bar .rn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px/1 var(--cc-serif); color: var(--cc-text); }
+.cc-mini-bar .track { height: 6px; border-radius: 999px; background: var(--cc-ink-3); overflow: hidden; }
+.cc-mini-bar .track i { display: block; height: 100%; border-radius: 999px; }
+.cc-mini-bar .n { color: var(--cc-text-2); font-size: 11px; text-align: right; white-space: nowrap; }
+
+.cc-mini-conf { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; height: 20px; color: var(--cc-text-2); }
+.cc-mini-conf > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-mini-conf b { font: 700 14px/1 var(--cc-serif); color: var(--cc-text); }
+.cc-mini-conf > span:last-child { font-weight: 700; color: var(--cc-accent); white-space: nowrap; }
+
+.cc-mini-days { display: flex; align-items: flex-end; gap: 2px; height: 32px; }
+.cc-mini-days .col { position: relative; flex: 1 1 0; border-radius: 2px 2px 0 0; background: var(--cc-ink-4); overflow: hidden; }
+.cc-mini-days .col:last-child { box-shadow: inset 0 0 0 1px var(--cc-accent); }
+.cc-mini-days .col i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--cc-ok); }
+.cc-mini-foot { display: flex; justify-content: space-between; margin-top: 4px; color: var(--cc-text-3); font-size: 10px; }
+/* tela estreita (celular): uma coluna só */
+@media (max-width: 520px) { .cc-mini-cols { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
 /* ---------- aviso rápido ---------- */
 .cc-toast {
@@ -310,11 +380,12 @@ html.cc-blind .youtube-player-chord-crush::after {
   .cc-hud button.cc-ghost, .cc-hud button[data-a="play"] { width: 40px; }
   .cc-hud button[data-a$="minus"], .cc-hud button[data-a$="plus"] { width: 36px; height: 36px; }
   .cc-hud .cc-check { height: 40px; }
+  .cc-mini button { width: 40px; height: 40px; }
 }
 
 /* ---------- movimento reduzido ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .cc-hud button, .cc-hud .cc-check, .cc-card button, .cc-card a, .cc-toast, .cc-toast.show { transition: none; }
+  .cc-hud button, .cc-hud .cc-check, .cc-mini button, .cc-card button, .cc-card a, .cc-toast, .cc-toast.show { transition: none; }
   .cc-hud button:active, .cc-card button:active, .cc-card a:active { transform: none; }
   .cc-card.show, .cc-sheet.show, .cc-sheet.show .cc-sheet-card, .cc-next-slot { animation: none; }
 }
