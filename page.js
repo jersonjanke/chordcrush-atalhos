@@ -127,13 +127,20 @@
     };
   };
 
-  // ---------- Loop de estudo direto no player ----------
+  // ---------- Loop de estudo pelo Play do próprio jogo ----------
+  // Tocar o vídeo direto no player não liga a flag youtube.playing do jogo, e sem ela
+  // o jogo não desenha o cursor na timeline. Por isso cada repetição usa o Play do
+  // jogo (YOUTUBE_PLAY: volta ao início do trecho, desenha o cursor e para sozinho no
+  // fim); a extensão só ajusta a velocidade e faz a pausa entre as repetições.
   const player = () => {
     try {
       const id = get(["youtube", "idDiv"]) || "hookpad-youtube-player";
       return (window.YT && YT.get && YT.get(id)) || window.hookpadYouTubePlayer || null;
     } catch { return null; }
   };
+  const gamePlaying = () => !!get(["youtube", "playing"]);
+  const gamePlay = () => store.dispatch({ type: "YOUTUBE_PLAY", dispatchPlayGuiPauseOnOtherTabs: true });
+  const gamePause = () => store.dispatch({ type: "YOUTUBE_PAUSE", fromSyncEnd: false });
   const loop = { on: false, rate: 1, pauseSec: 1, reps: 0, tick: null, wait: null };
 
   const stopLoop = (pause = true) => {
@@ -141,7 +148,10 @@
     clearInterval(loop.tick); clearTimeout(loop.wait);
     loop.tick = loop.wait = null;
     const p = player();
-    if (pause && p && p.pauseVideo) p.pauseVideo();
+    if (pause) {
+      if (gamePlaying()) gamePause();
+      else if (p && p.pauseVideo) p.pauseVideo();
+    }
     // devolve a velocidade normal para o Play do próprio jogo
     if (p && p.setPlaybackRate) p.setPlaybackRate(1);
     post("loop", { on: false, reps: loop.reps, phase: "parado" });
@@ -149,26 +159,31 @@
 
   const runOnce = () => {
     const p = player(), seg = segment();
-    if (!p || !seg) { post("toast", "Trecho/player indisponível agora"); stopLoop(false); return; }
+    if (!store || !p || !p.setPlaybackRate || !seg) { post("toast", "Trecho/player indisponível agora"); stopLoop(false); return; }
     p.setPlaybackRate(loop.rate);
-    p.seekTo(seg.start, true);
-    p.playVideo();
+    gamePlay();
     post("loop", { on: true, reps: loop.reps, phase: "tocando" });
     clearInterval(loop.tick);
     const t0 = performance.now();
+    let started = false;
     loop.tick = setInterval(() => {
       if (!loop.on) return;
-      const t = p.getCurrentTime ? p.getCurrentTime() : 0;
-      // logo após o seek o player ainda pode informar a posição antiga
-      if (performance.now() - t0 < 400) return;
-      if (t < seg.start - 1.5) { p.seekTo(seg.start, true); return; }
-      if (t >= seg.end) {
-        clearInterval(loop.tick); loop.tick = null;
-        p.pauseVideo();
-        loop.reps++;
-        post("loop", { on: true, reps: loop.reps, phase: "pausa" });
-        loop.wait = setTimeout(() => loop.on && runOnce(), loop.pauseSec * 1000);
+      if (gamePlaying()) {
+        // reaplica a velocidade quando o jogo de fato começa a tocar
+        if (!started) { started = true; p.setPlaybackRate(loop.rate); }
+        // rede de segurança: o jogo normalmente para sozinho no fim do trecho
+        if (p.getCurrentTime && p.getCurrentTime() >= seg.end + 1) gamePause();
+        return;
       }
+      if (!started) {
+        if (performance.now() - t0 > 4000) { post("toast", "O jogo não começou a tocar o trecho"); stopLoop(false); }
+        return;
+      }
+      // o jogo parou no fim do trecho: pausa e repete
+      clearInterval(loop.tick); loop.tick = null;
+      loop.reps++;
+      post("loop", { on: true, reps: loop.reps, phase: "pausa" });
+      loop.wait = setTimeout(() => loop.on && runOnce(), loop.pauseSec * 1000);
     }, 40);
   };
 
