@@ -4,7 +4,7 @@
   const T = window.CCTheory;
 
   // ---------- Config ----------
-  const DEFAULTS = { pauseSec: 1, rate: 1, hudMin: false, autoLoopNewRound: false, blind: false, drone: false, droneVol: 0.12, dailyGoal: 20, showCard: true };
+  const DEFAULTS = { pauseSec: 1, rate: 1, hudMin: false, hudPos: null, autoLoopNewRound: false, blind: false, drone: false, droneVol: 0.12, dailyGoal: 20, showCard: true };
   const cfg = { ...DEFAULTS };
   const save = () => { try { chrome.storage.local.set({ cc_cfg: cfg }); } catch {} };
   const RATES = [0.5, 0.6, 0.75, 0.85, 1];
@@ -324,6 +324,51 @@
     render();
   });
 
+  // Arrastar o painel: pelo fundo (fora dos botões) com mouse ou dedo; a posição fica
+  // salva. Duplo clique no fundo devolve o painel ao canto.
+  function placeHud() {
+    const pos = cfg.hudPos;
+    if (!pos) { hud.style.left = hud.style.top = hud.style.bottom = ""; return; }
+    if (hud.classList.contains("cc-hidden")) return;
+    // mantém o painel inteiro dentro da janela, sem mexer na posição salva
+    const x = Math.max(0, Math.min(window.innerWidth - hud.offsetWidth, pos.x));
+    const y = Math.max(0, Math.min(window.innerHeight - hud.offsetHeight, pos.y));
+    hud.style.left = x + "px"; hud.style.top = y + "px"; hud.style.bottom = "auto";
+  }
+  let drag = null;
+  hud.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest("[data-a]")) return;
+    const r = hud.getBoundingClientRect();
+    drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moved: false };
+    hud.setPointerCapture(e.pointerId);
+  });
+  hud.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+    drag.moved = true;
+    hud.classList.add("cc-dragging");
+    cfg.hudPos = { x: Math.round(e.clientX - drag.dx), y: Math.round(e.clientY - drag.dy) };
+    placeHud();
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.moved) {
+      const r = hud.getBoundingClientRect();
+      cfg.hudPos = { x: Math.round(r.left), y: Math.round(r.top) };
+      save();
+    }
+    drag = null;
+    hud.classList.remove("cc-dragging");
+  };
+  hud.addEventListener("pointerup", endDrag);
+  hud.addEventListener("pointercancel", endDrag);
+  hud.addEventListener("dblclick", (e) => {
+    if (e.target.closest("[data-a]") || !cfg.hudPos) return;
+    cfg.hudPos = null; save(); placeHud();
+    toast("Painel de volta ao canto");
+  });
+  window.addEventListener("resize", placeHud);
+
   function render() {
     const playing = isPlaying();
     const status = loop.on ? `${loop.phase} · ${loop.reps}×` : playing ? "tocando" : "parado";
@@ -348,6 +393,7 @@
           <label class="cc-check" data-a="auto">${cfg.autoLoopNewRound ? "☑" : "☐"} loop em rodada nova</label>
         </div>
       </div>`;
+    placeHud(); // minimizar/expandir muda a altura: reencaixa na janela
   }
 
   // ---------- Lista de atalhos ----------
@@ -371,6 +417,7 @@
         <tr><td><kbd>E</kbd></td><td>Estatísticas</td></tr>
         <tr><td><kbd>H</kbd> · <kbd>?</kbd> · <kbd>Esc</kbd></td><td>Painel · esta lista · fechar</td></tr>
       </table>
+      <p>Arraste o painel pelo fundo (fora dos botões) para qualquer lugar; duplo clique no fundo devolve ao canto.</p>
       <p>Se as teclas pararem, clique numa área vazia da página (o foco pode estar no vídeo).</p>
     </div>`;
   document.body.appendChild(sheet);
@@ -422,7 +469,7 @@
       case "b": if (!e.repeat) toggleBlind(); break;
       case "d": if (!e.repeat) toggleDrone(); break;
       case "e": chrome.runtime.sendMessage({ open: "stats" }); break;
-      case "h": hud.classList.toggle("cc-hidden"); break;
+      case "h": hud.classList.toggle("cc-hidden"); placeHud(); break;
       case "k": { const b = keyButton(); if (b) { b.click(); flash(b); } else handled = false; break; }
       case "?": case "/": toggleCheatsheet(); break;
       case "escape":

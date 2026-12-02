@@ -24,6 +24,8 @@ O `manifest.json` desta pasta é o do Chrome. Para o Firefox, gere a versão del
 - B: modo cego (esconde os nomes dos acordes e o vídeo)
 - R: Retry · N ou Enter: Next · S: Solution
 - E: estatísticas · H: painel · Esc: fecha
+- O painel pode ser arrastado pelo fundo (fora dos botões) para qualquer lugar da tela; a posição fica salva.
+  Duplo clique no fundo devolve o painel ao canto.
 
 ## Estudo
 - Card de fim de rodada: resultado, sua confusão, loop do trecho e botão "Praticar no RiffLoop"

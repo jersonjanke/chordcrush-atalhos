@@ -83,7 +83,10 @@ html.cc-blind .youtube-player-chord-crush::after {
   box-shadow: var(--cc-shadow), var(--cc-edge);
   font: 500 12px/1.4 var(--cc-font); font-variant-numeric: tabular-nums;
   user-select: none;
+  cursor: grab;
+  touch-action: none; /* arrastar com o dedo sem rolar a página */
 }
+.cc-hud.cc-dragging { cursor: grabbing; box-shadow: var(--cc-shadow-l), var(--cc-edge); }
 .cc-hud.cc-hidden { display: none; }
 .cc-hud.min .cc-more { display: none; }
 
