@@ -7,9 +7,11 @@
 3. Recarregue a aba do Chord Crush.
 
 ## Celular (Android)
-O Chrome do celular não roda extensões; esta mesma pasta roda no Firefox para Android.
-- Testar pelo cabo (some ao fechar o Firefox): no Firefox do celular, ative "Depuração remota via USB" e rode `npx web-ext run -t firefox-android --android-device <id do adb devices>` nesta pasta.
-- Deixar instalada: o Firefox só instala extensão assinada pela Mozilla. Publique no addons.mozilla.org marcando Android, ou assine sem publicar (`npx web-ext sign --channel=unlisted`) e instale o .xpi no Firefox Nightly pelo "Instalar extensão a partir de arquivo".
+O Chrome do celular não roda extensões; a extensão roda no Firefox para Android.
+O `manifest.json` desta pasta é o do Chrome. Para o Firefox, gere a versão dele antes (precisa do Node):
+`node scripts/build-firefox.mjs` → cria `dist/firefox`.
+- Testar pelo cabo (some ao fechar o Firefox): no Firefox do celular, ative "Depuração remota via USB" e rode `npx web-ext run -s dist/firefox -t firefox-android --android-device <id do adb devices>`.
+- Deixar instalada: o Firefox só instala extensão assinada pela Mozilla. Publique no addons.mozilla.org marcando Android, ou assine sem publicar (`npx web-ext sign -s dist/firefox --channel=unlisted`) e instale o .xpi no Firefox Nightly pelo "Instalar extensão a partir de arquivo".
 - No toque, os selos de tecla e a lista de atalhos somem; o volume do drone fica nos botões − / + ao lado de "Drone".
 
 ## Teclas (aperte ? na página para ver a lista)

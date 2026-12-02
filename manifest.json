@@ -44,27 +44,10 @@
     "default_title": "Chord Crush – Estudo",
     "default_popup": "stats.html"
   },
-  "browser_specific_settings": {
-    "gecko": {
-      "id": "chordcrush-atalhos@extensao",
-      "strict_min_version": "140.0",
-      "data_collection_permissions": {
-        "required": [
-          "none"
-        ]
-      }
-    },
-    "gecko_android": {
-      "strict_min_version": "142.0"
-    }
-  },
   "permissions": [
     "storage"
   ],
   "background": {
-    "service_worker": "background.js",
-    "scripts": [
-      "background.js"
-    ]
+    "service_worker": "background.js"
   }
 }

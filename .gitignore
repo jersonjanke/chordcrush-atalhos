@@ -1,5 +1,6 @@
 # Builds / pacotes da extensão
 web-ext-artifacts/
+dist/
 *.xpi
 *.zip
 *.crx
