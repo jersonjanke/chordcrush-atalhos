@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chord Crush – Estatísticas de estudo</title>
+<link rel="icon" href="icons/icon32.png">
+<link rel="stylesheet" href="stats.css">
+</head>
+<body>
+<header>
+  <img src="icons/icon48.png" alt="">
+  <h1>Estudo no Chord Crush</h1>
+  <span class="sp"></span>
+  <a id="openTab" href="stats.html" target="_blank">Abrir em aba</a>
+  <a href="https://chordcrush.hooktheory.com/crush" target="_blank">Jogar</a>
+</header>
+<main>
+  <section class="wide">
+    <div class="kpis" id="kpis"></div>
+  </section>
+  <section>
+    <h2>Acerto por grau (piores primeiro)</h2>
+    <div id="degrees"></div>
+  </section>
+  <section>
+    <h2>Suas confusões mais comuns</h2>
+    <div id="confusions"></div>
+  </section>
+  <section class="wide">
+    <h2>Últimos 14 dias</h2>
+    <div class="days" id="days"></div>
+    <p class="muted" id="daysLegend"></p>
+  </section>
+  <section class="wide">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Revisão — rodadas que você errou</h2>
+      <div class="row filters">
+        <button data-f="todo" class="on">Pendentes</button>
+        <button data-f="all">Todas</button>
+      </div>
+    </div>
+    <div id="review" style="margin-top:8px"></div>
+  </section>
+  <section class="wide">
+    <h2>Configurações e dados</h2>
+    <div class="row">
+      <label>Meta diária: <input type="number" id="goal" min="1" max="500"> rodadas</label>
+      <span class="sp" style="flex:1"></span>
+      <button id="export">Exportar JSON</button>
+      <button id="reset">Apagar estatísticas</button>
+    </div>
+    <p class="muted">Os dados ficam só neste navegador. A contagem começou quando você instalou a versão 3.0.</p>
+  </section>
+</main>
+<script src="theory.js"></script>
+<script src="stats.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Builds / pacotes da extensão
+web-ext-artifacts/
+*.xpi
+*.zip
+*.crx
+*.pem
+
+# Dependências
+node_modules/
+
+# Config local do Claude Code
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db

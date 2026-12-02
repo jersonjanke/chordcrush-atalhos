@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "Chord Crush – Atalhos & Loop",
+  "version": "3.1.0",
+  "description": "Atalhos, loop de estudo, modo cego, drone, estatísticas e ponte com o RiffLoop para o Chord Crush.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chordcrush.hooktheory.com/*"
+      ],
+      "js": [
+        "theory.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://chordcrush.hooktheory.com/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "Chord Crush – Estudo",
+    "default_popup": "stats.html"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "chordcrush-atalhos@extensao",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  },
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  }
+}
