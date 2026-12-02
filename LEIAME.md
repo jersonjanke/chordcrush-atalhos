@@ -24,8 +24,9 @@ O `manifest.json` desta pasta é o do Chrome. Para o Firefox, gere a versão del
 - B: modo cego (esconde os nomes dos acordes e o vídeo)
 - R: Retry · N ou Enter: Next · S: Solution
 - E: estatísticas · H: painel · Esc: fecha
-- O painel pode ser arrastado pelo fundo (fora dos botões) para qualquer lugar da tela; a posição fica salva.
-  Duplo clique no fundo devolve o painel ao canto.
+- O painel e o card de fim de rodada podem ser arrastados pelo fundo (fora dos botões) para qualquer lugar
+  da tela; a posição de cada um fica salva. Duplo clique no fundo devolve ao lugar original (painel no canto,
+  card no centro). No toque, o card se arrasta pela faixa de cima (o resto dele continua rolando).
 
 ## Estudo
 - Card de fim de rodada: resultado, sua confusão, loop do trecho e botão "Praticar no RiffLoop"

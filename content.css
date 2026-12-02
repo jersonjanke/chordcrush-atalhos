@@ -237,6 +237,10 @@ html.cc-blind .youtube-player-chord-crush::after {
   transform: translate(-50%, -50%);
 }
 .cc-card.show { display: block; animation: cc-in var(--cc-t) var(--cc-ease-out); }
+.cc-card { cursor: grab; }
+.cc-card.cc-dragging { cursor: grabbing; }
+/* no toque o card se arrasta pela faixa de cima; o resto continua rolando se não couber */
+.cc-card-head { touch-action: none; }
 @keyframes cc-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.98); } }
 
 .cc-card button, .cc-card a {

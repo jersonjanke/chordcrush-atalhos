@@ -4,7 +4,7 @@
   const T = window.CCTheory;
 
   // ---------- Config ----------
-  const DEFAULTS = { pauseSec: 1, rate: 1, hudMin: false, hudPos: null, autoLoopNewRound: false, blind: false, drone: false, droneVol: 0.12, dailyGoal: 20, showCard: true };
+  const DEFAULTS = { pauseSec: 1, rate: 1, hudMin: false, hudPos: null, cardPos: null, autoLoopNewRound: false, blind: false, drone: false, droneVol: 0.12, dailyGoal: 20, showCard: true };
   const cfg = { ...DEFAULTS };
   const save = () => { try { chrome.storage.local.set({ cc_cfg: cfg }); } catch {} };
   const RATES = [0.5, 0.6, 0.75, 0.85, 1];
@@ -213,6 +213,58 @@
     if (before < cfg.dailyGoal && todayCount >= cfg.dailyGoal) toast(`🎯 Meta do dia batida: ${todayCount} rodadas!`);
   }
 
+  // ---------- Arrastar (painel e card) ----------
+  // Arrasta pelo fundo do elemento (fora de botões e links), com mouse ou dedo; a
+  // posição fica salva em cfg[key] e é sempre reencaixada dentro da janela, sem mexer
+  // na posição salva. Duplo clique no fundo devolve à posição padrão do CSS.
+  // Com centered, o elemento é centralizado por translate(-50%, -50%) e a posição
+  // salva é o centro dele (assim a animação de entrada continua igual).
+  const NO_DRAG = "[data-a], button, a";
+  function draggable(el, key, { centered = false, resetMsg = "" } = {}) {
+    const place = () => {
+      const pos = cfg[key];
+      if (!pos) { el.style.left = el.style.top = el.style.bottom = ""; return null; }
+      const w = el.offsetWidth, h = el.offsetHeight;
+      if (!w) return null; // escondido: reencaixa quando aparecer
+      const ox = centered ? w / 2 : 0, oy = centered ? h / 2 : 0;
+      const x = Math.round(Math.max(ox, Math.min(window.innerWidth - w + ox, pos.x)));
+      const y = Math.round(Math.max(oy, Math.min(window.innerHeight - h + oy, pos.y)));
+      el.style.left = x + "px"; el.style.top = y + "px"; el.style.bottom = "auto";
+      return { x, y };
+    };
+    let drag = null;
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest(NO_DRAG)) return;
+      const r = el.getBoundingClientRect();
+      const ax = centered ? r.left + r.width / 2 : r.left, ay = centered ? r.top + r.height / 2 : r.top;
+      drag = { id: e.pointerId, dx: e.clientX - ax, dy: e.clientY - ay, x0: e.clientX, y0: e.clientY, moved: false };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+      drag.moved = true;
+      el.classList.add("cc-dragging");
+      cfg[key] = { x: e.clientX - drag.dx, y: e.clientY - drag.dy };
+      place();
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) { cfg[key] = place(); save(); }
+      drag = null;
+      el.classList.remove("cc-dragging");
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener("dblclick", (e) => {
+      if (e.target.closest(NO_DRAG) || !cfg[key]) return;
+      cfg[key] = null; save(); place();
+      if (resetMsg) toast(resetMsg);
+    });
+    window.addEventListener("resize", () => place());
+    return place;
+  }
+
   // ---------- Card de fim de rodada ----------
   const riffloopUrl = (r, rate) => {
     if (!r.videoId || !r.segment) return null;
@@ -229,6 +281,7 @@
     if (a.dataset.a === "stats") chrome.runtime.sendMessage({ open: "stats" });
     if (a.dataset.a === "loop") startLoop();
   });
+  const placeCard = draggable(card, "cardPos", { centered: true, resetMsg: "Card de volta ao centro" });
   function hideCard() { card.classList.remove("show"); }
   function showCard(r) {
     const errs = r.slots.filter((s) => !s.locked && !s.ok && s.given);
@@ -247,6 +300,7 @@
         <button data-a="stats">📊 Estatísticas</button>
       </div>`;
     card.classList.add("show");
+    placeCard();
   }
 
   // ---------- Selos e dicas nos botões ----------
@@ -324,50 +378,7 @@
     render();
   });
 
-  // Arrastar o painel: pelo fundo (fora dos botões) com mouse ou dedo; a posição fica
-  // salva. Duplo clique no fundo devolve o painel ao canto.
-  function placeHud() {
-    const pos = cfg.hudPos;
-    if (!pos) { hud.style.left = hud.style.top = hud.style.bottom = ""; return; }
-    if (hud.classList.contains("cc-hidden")) return;
-    // mantém o painel inteiro dentro da janela, sem mexer na posição salva
-    const x = Math.max(0, Math.min(window.innerWidth - hud.offsetWidth, pos.x));
-    const y = Math.max(0, Math.min(window.innerHeight - hud.offsetHeight, pos.y));
-    hud.style.left = x + "px"; hud.style.top = y + "px"; hud.style.bottom = "auto";
-  }
-  let drag = null;
-  hud.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || e.target.closest("[data-a]")) return;
-    const r = hud.getBoundingClientRect();
-    drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moved: false };
-    hud.setPointerCapture(e.pointerId);
-  });
-  hud.addEventListener("pointermove", (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
-    drag.moved = true;
-    hud.classList.add("cc-dragging");
-    cfg.hudPos = { x: Math.round(e.clientX - drag.dx), y: Math.round(e.clientY - drag.dy) };
-    placeHud();
-  });
-  const endDrag = (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    if (drag.moved) {
-      const r = hud.getBoundingClientRect();
-      cfg.hudPos = { x: Math.round(r.left), y: Math.round(r.top) };
-      save();
-    }
-    drag = null;
-    hud.classList.remove("cc-dragging");
-  };
-  hud.addEventListener("pointerup", endDrag);
-  hud.addEventListener("pointercancel", endDrag);
-  hud.addEventListener("dblclick", (e) => {
-    if (e.target.closest("[data-a]") || !cfg.hudPos) return;
-    cfg.hudPos = null; save(); placeHud();
-    toast("Painel de volta ao canto");
-  });
-  window.addEventListener("resize", placeHud);
+  const placeHud = draggable(hud, "hudPos", { resetMsg: "Painel de volta ao canto" });
 
   function render() {
     const playing = isPlaying();
@@ -417,7 +428,7 @@
         <tr><td><kbd>E</kbd></td><td>Estatísticas</td></tr>
         <tr><td><kbd>H</kbd> · <kbd>?</kbd> · <kbd>Esc</kbd></td><td>Painel · esta lista · fechar</td></tr>
       </table>
-      <p>Arraste o painel pelo fundo (fora dos botões) para qualquer lugar; duplo clique no fundo devolve ao canto.</p>
+      <p>Arraste o painel e o card de fim de rodada pelo fundo (fora dos botões) para qualquer lugar; duplo clique no fundo devolve ao lugar original.</p>
       <p>Se as teclas pararem, clique numa área vazia da página (o foco pode estar no vídeo).</p>
     </div>`;
   document.body.appendChild(sheet);
